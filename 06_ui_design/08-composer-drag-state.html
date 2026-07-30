@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Meridian HR — Composer (drag-and-drop state)</title>
+<link rel="stylesheet" href="foundations.css">
+<style>
+  body { padding: 48px; max-width: 640px; }
+  .demo-block { margin-bottom: 32px; }
+  .demo-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<h1 class="text-h1">Composer — component states</h1>
+<p class="text-secondary text-body-md" style="max-width:520px">
+  The reply composer used in <code>02</code>, <code>03</code>, <code>05</code>, and <code>06</code> in its two additional states —
+  resting and mid-drag — component <code>component.composer</code> per <code>component_architecture.md</code> §5.1.
+  Fixes the gap flagged in <code>07_review/ui_design_qa.md</code>: the reply composer previously had no visible
+  drag-and-drop cue at all.
+</p>
+
+<div class="demo-block">
+  <div class="demo-label">Default</div>
+  <div class="composer">
+    <textarea class="input" placeholder="Write a message… (drag files here to attach)"></textarea>
+    <div class="composer-footer">
+      <button type="button" class="composer-attach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M17.5 8.5 9.9 16.1a3 3 0 1 1-4.2-4.2l8.5-8.5a2 2 0 1 1 2.8 2.8L8.6 14.6a1 1 0 1 1-1.4-1.4l7-7"/></svg>Attach files</button>
+      <button type="button" class="btn-primary">Send</button>
+    </div>
+  </div>
+</div>
+
+<div class="demo-block">
+  <div class="demo-label">Drag-over (file dragged over the composer)</div>
+  <div class="composer drag-over">
+    <div class="composer-dropzone-hint">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+      Drop to attach
+    </div>
+    <textarea class="input" placeholder="Write a message…"></textarea>
+    <div class="composer-footer">
+      <button type="button" class="composer-attach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M17.5 8.5 9.9 16.1a3 3 0 1 1-4.2-4.2l8.5-8.5a2 2 0 1 1 2.8 2.8L8.6 14.6a1 1 0 1 1-1.4-1.4l7-7"/></svg>Attach files</button>
+      <button type="button" class="btn-primary">Send</button>
+    </div>
+  </div>
+</div>
+
+<p class="text-secondary text-body-md">
+  Tokens: <code>component.composer.borderDragOver</code> (= <code>color.semantic.border.focus</code>) and
+  <code>color.semantic.background.brand.blue.50</code> for the tint — reused from the focus-ring color rather than
+  a new value, per <code>design_tokens.json</code>.
+</p>
+</body>
+</html>

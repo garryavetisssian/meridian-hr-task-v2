@@ -1,0 +1,390 @@
+{
+  "meta": {
+    "name": "Meridian HR Design Tokens",
+    "version": "1.1.0",
+    "description": "Token architecture for Meridian HR — Employee-role Requests flow and marketing landing page. Structured as primitive -> semantic -> component layers so every color, spacing, radius, and type value in the design is bound to a variable rather than typed in by hand, per the brief's design-system requirement. Portable to Figma Variables: primitives map to a 'core' collection, semantic/component tokens map to 'alias' collections.",
+    "sources": [
+      "brief.pdf",
+      "04_assets/brand/branding_color.png",
+      "01_agents/03_token_architect.md",
+      "02_research/research_ux_audit.md",
+      "02_research/product_design_direction.md"
+    ],
+    "designSystemBase": "shadcn/ui-compatible structure (Radix primitives + CSS variables) — values here compile directly to Tailwind CSS variables or shadcn theme tokens without reshaping.",
+    "tokenSourceKey": "'brand-file' = read directly off 04_assets/brand/branding_color.png. 'agent-brief' = specified explicitly in brief.pdf or 01_agents/03_token_architect.md. 'derived' = computed by this agent (hover/active/tint shades, accessible text pairings) because the brand file only supplies base swatches, not full interactive-state ramps. 'product-direction' = introduced or revised specifically to satisfy a requirement in 02_research/product_design_direction.md.",
+    "revisionNotes": [
+      "v1.1 revises the status color system after reading product_design_direction.md, which was not available when v1.0 was built. Four changes, each tied to a specific requirement in that document:",
+      "(1) product_design_direction.md §3 collapses the raw Open and In Progress statuses into one employee-facing label, 'With HR,' and explicitly requires it to be 'calm and ambient... no urgency treatment — deliberately, because nothing is actually required.' v1.0 rendered Open in brand blue, which is an attention color — wrong for a state defined as requiring no attention. v1.1 introduces color.semantic.employeeStatus.withHr using a neutral (not brand, not status-hued) treatment.",
+      "(2) The same document states the Waiting state must be 'a distinct, high-attention callout... not the same visual language as the ambient status badge' and should visually interrupt the calm baseline exactly once per request. v1.0 colored Waiting the same amber as In Progress, with a separate 'actionRequired' token layered on top for emphasis. v1.1 collapses these into one thing: employeeStatus.waitingForYou IS the action-required treatment (brand blue), not a status color with an accent bolted on. The standalone actionRequired token is kept for backward compatibility but now directly references employeeStatus.waitingForYou rather than holding an independent value.",
+      "(3) product_design_direction.md §3 explicitly flags, in its own words, that 'Resolved and Closed are different moments to the employee... even if the current token system gives them the same badge color' and asks for a second look. v1.1 acts on that: Closed now gets a distinct muted/outlined neutral treatment, separate from Resolved's success-green fill.",
+      "(4) product_design_direction.md §6 defines a component inventory (progress tracker, message bubbles with employee/HR attribution, system event rows, attachment previews, dual empty-state variants, request-card 'needs you' accent) that did not exist as a specification when v1.0 was built. v1.1 adds token coverage for each.",
+      "Raw 5-value status colors (color.semantic.status) are retained separately from the 4-value employee-facing set (color.semantic.employeeStatus) because the underlying data model still has five statuses for a future HR-side queue view, which is explicitly out of scope for this task but shouldn't be designed out of the token architecture."
+    ],
+    "notes": [
+      "Amber-500 (#F59E0B) and Emerald-500 (#10B981) fail WCAG AA text contrast on both #FFFFFF and #F5F7FA when used as text color directly (2.15:1 and 2.54:1 respectively). Darker 'onSurface' variants (amber-700 / emerald-700) were derived and pass AA (5.02:1 / 5.49:1) for use as badge text; the 500-weight values should only be used as dots, icons, or backgrounds behind a compliant text color, never as small text themselves.",
+      "neutral.textMuted (#5A6578) is verified at 5.48:1 on canvas (#F5F7FA), 5.88:1 on white, and 4.87:1 on the border-neutral tint (#E6EAEF) used as the 'With HR' badge background — passes AA in every context it's used.",
+      "Priority tokens (Low / Normal / High / Urgent) remain out of the Employee-role UI scoped by this task, per research_ux_audit.md's role-boundary finding and product_design_direction.md §1 ('What the employee should NOT manage'). They exist for a future HR-role interface only.",
+      "Card surfaces use fill-based separation (white on #F5F7FA canvas) with elevation.none — per the brief's 'flat, almost no shadows' direction. A single soft elevation.overlay token exists only for transient layers (dropdowns, modals, popovers, the request-creation drawer specified in product_design_direction.md §5).",
+      "component.sidebar.background is a direct reference to color.semantic.background.canvas, not a new value — structural enforcement of the brief's 'ONE HARD NO': the sidebar has no color token of its own to diverge with."
+    ]
+  },
+
+  "color": {
+    "primitive": {
+      "neutral": {
+        "0":   { "value": "#FFFFFF", "type": "color", "source": "brand-file", "description": "Pure white. Card and surface fill." },
+        "50":  { "value": "#F5F7FA", "type": "color", "source": "agent-brief", "description": "Page canvas background." },
+        "100": { "value": "#E6EAEF", "type": "color", "source": "brand-file", "description": "Default border / divider / 'With HR' badge fill." },
+        "200": { "value": "#BCBECC", "type": "color", "source": "brand-file", "description": "Stronger border, disabled surface, 'Closed' badge outline." },
+        "400": { "value": "#7F8399", "type": "color", "source": "brand-file", "description": "Placeholder text, disabled text, low-emphasis icons, dots. Not verified for small text on light backgrounds (3.49:1) — use neutral.textMuted for readable text instead." },
+        "600": { "value": "#494D66", "type": "color", "source": "brand-file", "description": "Secondary dark neutral — reserved for occasional dark UI accents, not panels." },
+        "800": { "value": "#1F2233", "type": "color", "source": "brand-file", "description": "Reserved dark neutral. Not used for the sidebar per the brief's hard constraint against dark panels." },
+        "950": { "value": "#000316", "type": "color", "source": "agent-brief", "description": "Deepest dark neutral. Primary text color; 'complete' step fill in the progress tracker." },
+        "textMuted": { "value": "#5A6578", "type": "color", "source": "agent-brief", "description": "Purpose-tuned secondary-text color. Verified 5.48:1 on canvas, 5.88:1 on white, 4.87:1 on neutral-100 — passes WCAG AA in every surface it's paired with in this file." }
+      },
+      "brand": {
+        "blue": {
+          "50":  { "value": "#F0F2FF", "type": "color", "source": "derived", "description": "6% brand-blue tint on white. Selected/hover backgrounds, the 'With HR' badge does NOT use this (see revisionNotes) — reserved for genuinely actionable/brand moments: active nav, employee message bubbles, the Waiting-for-you badge and callout." },
+          "500": { "value": "#001EFF", "type": "color", "source": "brand-file", "description": "Primary brand accent. Buttons, active states, focus rings, the Waiting-for-you accent, progress-tracker current step. Verified 7.99:1 as white-on-blue, 7.44:1 as blue-on-canvas." },
+          "600": { "value": "#001AD9", "type": "color", "source": "derived", "description": "15% darken of blue-500. Hover state." },
+          "700": { "value": "#0015B3", "type": "color", "source": "derived", "description": "30% darken of blue-500. Active/pressed state and Waiting-for-you badge text (verified accessible, see color.semantic.employeeStatus.waitingForYou)." }
+        }
+      },
+      "status": {
+        "amber": {
+          "50":  { "value": "#FEF3E2", "type": "color", "source": "derived", "description": "Reserved for priority.high (HR-side, out of this task's UI scope)." },
+          "500": { "value": "#F59E0B", "type": "color", "source": "agent-brief", "description": "WARNING: 2.15:1 contrast on white — dot/background only, never small text." },
+          "700": { "value": "#B45309", "type": "color", "source": "derived", "description": "Accessible amber text variant. Verified 5.02:1." }
+        },
+        "emerald": {
+          "50":  { "value": "#E2F7F0", "type": "color", "source": "derived", "description": "Resolved badge background." },
+          "500": { "value": "#10B981", "type": "color", "source": "agent-brief", "description": "WARNING: 2.54:1 contrast on white — dot/background only, never small text." },
+          "700": { "value": "#047857", "type": "color", "source": "derived", "description": "Accessible emerald text variant, Resolved badge text. Verified 5.49:1." }
+        },
+        "red": {
+          "50":  { "value": "#FDE9E9", "type": "color", "source": "derived", "description": "Reserved for priority.urgent and destructive/error UI (HR-side or system errors) — not used as a Requests status color." },
+          "500": { "value": "#EF4444", "type": "color", "source": "derived", "description": "Error / destructive accent. 3.76:1 on white — fine for icons/borders/large text, fails 4.5:1 for small text." },
+          "700": { "value": "#B91C1C", "type": "color", "source": "derived", "description": "Accessible red text variant. Verified 6.47:1." }
+        }
+      }
+    },
+
+    "semantic": {
+      "background": {
+        "canvas":  { "value": "{color.primitive.neutral.50}", "type": "color", "description": "App/page background. Sidebar sits directly on this — see component.sidebar." },
+        "surface": { "value": "{color.primitive.neutral.0}", "type": "color", "description": "Card and panel fill." },
+        "surfaceSelected": { "value": "{color.primitive.brand.blue.50}", "type": "color", "description": "Selected/active row or nav-item background." },
+        "overlayScrim": { "value": "rgba(0, 3, 22, 0.32)", "type": "color", "description": "Backdrop behind modals and the request-creation drawer (product_design_direction.md §5)." }
+      },
+      "border": {
+        "subtle":  { "value": "{color.primitive.neutral.100}", "type": "color", "description": "Default card/input border — minimal and light, per the brief." },
+        "strong":  { "value": "{color.primitive.neutral.200}", "type": "color", "description": "Higher-emphasis border — also used for the Closed badge outline." },
+        "focus":   { "value": "{color.primitive.brand.blue.500}", "type": "color", "description": "Focus-visible border/ring color." }
+      },
+      "text": {
+        "primary":   { "value": "{color.primitive.neutral.950}", "type": "color", "description": "Default body/heading text and message-bubble content. 19.1:1 on canvas, 20.5:1 on white." },
+        "secondary": { "value": "{color.primitive.neutral.textMuted}", "type": "color", "description": "Timestamps, helper text, system-event rows, metadata." },
+        "disabled":  { "value": "{color.primitive.neutral.400}", "type": "color" },
+        "inverse":   { "value": "{color.primitive.neutral.0}", "type": "color", "description": "Text on brand-filled surfaces (e.g. primary button label)." },
+        "brand":     { "value": "{color.primitive.brand.blue.500}", "type": "color" }
+      },
+      "interactive": {
+        "primaryDefault": { "value": "{color.primitive.brand.blue.500}", "type": "color" },
+        "primaryHover":   { "value": "{color.primitive.brand.blue.600}", "type": "color" },
+        "primaryActive":  { "value": "{color.primitive.brand.blue.700}", "type": "color" },
+        "primaryDisabledBackground": { "value": "{color.primitive.neutral.200}", "type": "color" },
+        "primaryDisabledText":       { "value": "{color.primitive.neutral.400}", "type": "color" }
+      },
+
+      "status": {
+        "description": "Raw 5-value status colors, matching the brief's underlying data model (Open / In Progress / Waiting / Resolved / Closed). Retained for a future HR-side queue view. The Employee-role Requests UI built in this task uses color.semantic.employeeStatus instead — see revisionNotes.",
+        "open":       { "background": "{color.primitive.brand.blue.50}",   "text": "{color.primitive.brand.blue.500}",    "dot": "{color.primitive.brand.blue.500}" },
+        "inProgress": { "background": "{color.primitive.status.amber.50}", "text": "{color.primitive.status.amber.700}", "dot": "{color.primitive.status.amber.500}" },
+        "waiting":    { "background": "{color.primitive.brand.blue.50}",   "text": "{color.primitive.brand.blue.700}",   "dot": "{color.primitive.brand.blue.500}", "description": "Aligned to brand blue in v1.1 — see revisionNotes (2)." },
+        "resolved":   { "background": "{color.primitive.status.emerald.50}", "text": "{color.primitive.status.emerald.700}", "dot": "{color.primitive.status.emerald.500}" },
+        "closed":     { "background": "transparent", "text": "{color.primitive.neutral.textMuted}", "border": "{color.primitive.neutral.200}", "dot": "{color.primitive.neutral.400}", "description": "Changed from shared-emerald to a distinct neutral/outline treatment in v1.1 — see revisionNotes (3)." }
+      },
+
+      "employeeStatus": {
+        "description": "The four presentation states actually used in the Employee-role Requests UI, per product_design_direction.md §3. 'With HR' collapses the raw Open + In Progress statuses; 'Waiting for you' is the one high-attention state in the lifecycle.",
+        "withHr": {
+          "background": { "value": "{color.primitive.neutral.100}", "type": "color" },
+          "text":       { "value": "{color.primitive.neutral.textMuted}", "type": "color" },
+          "dot":        { "value": "{color.primitive.neutral.400}", "type": "color" },
+          "description": "Deliberately neutral, not brand or status-hued — product_design_direction.md requires this state to read as calm and ambient since nothing is required of the employee. Covers raw statuses Open and In Progress."
+        },
+        "waitingForYou": {
+          "background": { "value": "{color.primitive.brand.blue.50}", "type": "color" },
+          "accent":     { "value": "{color.primitive.brand.blue.500}", "type": "color" },
+          "text":       { "value": "{color.primitive.brand.blue.700}", "type": "color" },
+          "description": "The one state that should visually interrupt the calm baseline. Used identically for the request-card list accent, the detail-view status badge, and the full-width action-required callout banner — one treatment, three placements, per product_design_direction.md's 'single, clear owner' principle. Covers raw status Waiting."
+        },
+        "resolved": {
+          "background": { "value": "{color.primitive.status.emerald.50}", "type": "color" },
+          "text":       { "value": "{color.primitive.status.emerald.700}", "type": "color" },
+          "dot":        { "value": "{color.primitive.status.emerald.500}", "type": "color" },
+          "description": "Positive, low-key success treatment — must always be paired with a visible HR message, never shown as a bare status flip (product_design_direction.md §3)."
+        },
+        "closed": {
+          "background": { "value": "transparent", "type": "color" },
+          "text":       { "value": "{color.primitive.neutral.textMuted}", "type": "color" },
+          "border":     { "value": "{color.primitive.neutral.200}", "type": "color" },
+          "dot":        { "value": "{color.primitive.neutral.400}", "type": "color" },
+          "description": "Muted, outlined (not filled) — deliberately quieter than 'With HR' to read as archived rather than ambient-active. Direct response to product_design_direction.md flagging Resolved/Closed as distinct moments (revisionNotes 3)."
+        }
+      },
+
+      "actionRequired": {
+        "background": { "value": "{color.semantic.employeeStatus.waitingForYou.background}", "type": "color" },
+        "accent":     { "value": "{color.semantic.employeeStatus.waitingForYou.accent}", "type": "color" },
+        "text":       { "value": "{color.semantic.employeeStatus.waitingForYou.text}", "type": "color" },
+        "description": "Kept as a named alias for backward compatibility with v1.0 consumers. As of v1.1 this is not an independent value — it references employeeStatus.waitingForYou directly, since product_design_direction.md establishes they are the same treatment, not a status color plus a separate accent layered on top."
+      },
+
+      "priority": {
+        "low":    { "text": { "value": "{color.primitive.neutral.textMuted}", "type": "color" }, "background": { "value": "transparent", "type": "color" } },
+        "normal": { "text": { "value": "{color.primitive.neutral.textMuted}", "type": "color" }, "background": { "value": "transparent", "type": "color" } },
+        "high":   { "text": { "value": "{color.primitive.status.amber.700}", "type": "color" }, "background": { "value": "{color.primitive.status.amber.50}", "type": "color" } },
+        "urgent": { "text": { "value": "{color.primitive.status.red.700}", "type": "color" }, "background": { "value": "{color.primitive.status.red.50}", "type": "color" } },
+        "usageNote": "Out of scope for the Employee-role Requests UI built in this task — product_design_direction.md §1 explicitly lists priority under 'what the employee should NOT manage.' Retained for a future HR-role interface."
+      },
+
+      "message": {
+        "employee": {
+          "background": { "value": "{color.primitive.brand.blue.50}", "type": "color" },
+          "text":       { "value": "{color.semantic.text.primary}", "type": "color" },
+          "description": "The employee's own messages. A tint, not a large solid fill, per the brief's 'blue... not as a fill for large surfaces' constraint. Dark text remains 19+:1 on this near-white tint."
+        },
+        "hr": {
+          "background": { "value": "{color.semantic.background.surface}", "type": "color" },
+          "border":     { "value": "{color.semantic.border.subtle}", "type": "color" },
+          "text":       { "value": "{color.semantic.text.primary}", "type": "color" },
+          "description": "HR's messages. White surface with a subtle border, distinguishing sender by both color and (in layout) alignment — the direct fix for research_ux_audit.md's 'no message hierarchy between HR and employee' finding."
+        },
+        "systemEvent": {
+          "text":       { "value": "{color.semantic.text.secondary}", "type": "color" },
+          "icon":       { "value": "{color.primitive.neutral.400}", "type": "color" },
+          "background": { "value": "transparent", "type": "color" },
+          "description": "Status-change / audit-log rows. No bubble chrome, muted color, smaller type (typography.scale.caption) — visually subordinate to message.employee and message.hr by design, per research_ux_audit.md's signal-to-noise finding."
+        }
+      },
+
+      "progressTracker": {
+        "stepComplete":  { "value": "{color.primitive.neutral.950}", "type": "color" },
+        "stepCurrent":   { "value": "{color.primitive.brand.blue.500}", "type": "color" },
+        "stepUpcoming":  { "value": "{color.primitive.neutral.200}", "type": "color" },
+        "connectorComplete": { "value": "{color.primitive.neutral.950}", "type": "color" },
+        "connectorUpcoming": { "value": "{color.primitive.neutral.200}", "type": "color" },
+        "description": "Optional richer companion to the status badge inside the detail view (product_design_direction.md §6), depicting Submitted → With HR → (Waiting, conditional) → Resolved. Purely visual, never interactive — reinforces, never replaces, the read-only status indicator."
+      }
+    }
+  },
+
+  "typography": {
+    "fontFamily": {
+      "primary":  { "value": "'Outfit', 'Inter', ui-sans-serif, system-ui, sans-serif", "type": "fontFamily", "description": "Outfit is the single typeface for the whole product, headings and body, per the brief. Fallbacks are load-failure resilience only." }
+    },
+    "fontWeight": {
+      "regular":  { "value": 400, "type": "fontWeight" },
+      "medium":   { "value": 500, "type": "fontWeight" },
+      "semibold": { "value": 600, "type": "fontWeight" },
+      "bold":     { "value": 700, "type": "fontWeight" }
+    },
+    "scale": {
+      "display":   { "fontFamily": "{typography.fontFamily.primary}", "fontSize": "48px", "lineHeight": 1.15, "fontWeight": "{typography.fontWeight.bold}", "letterSpacing": "0em", "description": "Landing-page hero headline only." },
+      "h1":        { "fontFamily": "{typography.fontFamily.primary}", "fontSize": "32px", "lineHeight": 1.2, "fontWeight": "{typography.fontWeight.semibold}", "letterSpacing": "0em", "description": "Page-level heading, e.g. 'Requests'." },
+      "h2":        { "fontFamily": "{typography.fontFamily.primary}", "fontSize": "24px", "lineHeight": 1.25, "fontWeight": "{typography.fontWeight.semibold}", "letterSpacing": "0em" },
+      "h3":        { "fontFamily": "{typography.fontFamily.primary}", "fontSize": "18px", "lineHeight": 1.3, "fontWeight": "{typography.fontWeight.medium}", "letterSpacing": "0em", "description": "Request title in the detail panel." },
+      "bodyLarge": { "fontFamily": "{typography.fontFamily.primary}", "fontSize": "16px", "lineHeight": 1.5, "fontWeight": "{typography.fontWeight.regular}", "letterSpacing": "0em", "description": "Message content." },
+      "bodyMedium":{ "fontFamily": "{typography.fontFamily.primary}", "fontSize": "14px", "lineHeight": 1.5, "fontWeight": "{typography.fontWeight.regular}", "letterSpacing": "0em", "description": "UI default — list items, labels." },
+      "caption":   { "fontFamily": "{typography.fontFamily.primary}", "fontSize": "12px", "lineHeight": 1.4, "fontWeight": "{typography.fontWeight.medium}", "letterSpacing": "0.01em", "description": "Badges, timestamps, system-event rows." }
+    }
+  },
+
+  "radius": {
+    "primitive": {
+      "none": { "value": "0px", "type": "dimension" },
+      "sm":   { "value": "8px", "type": "dimension" },
+      "md":   { "value": "12px", "type": "dimension" },
+      "lg":   { "value": "16px", "type": "dimension" },
+      "xl":   { "value": "24px", "type": "dimension" },
+      "full": { "value": "9999px", "type": "dimension" }
+    },
+    "semantic": {
+      "card":   { "value": "{radius.primitive.xl}", "type": "dimension", "description": "24px, per brief." },
+      "button": { "value": "{radius.primitive.full}", "type": "dimension", "description": "Full pill, all buttons, per brief." },
+      "input":  { "value": "{radius.primitive.md}", "type": "dimension", "description": "12px, per brief." },
+      "select": { "value": "{radius.primitive.md}", "type": "dimension" },
+      "badge":  { "value": "{radius.primitive.full}", "type": "dimension" },
+      "chip":   { "value": "{radius.primitive.full}", "type": "dimension", "description": "Attachment and category chips share the pill radius family." }
+    }
+  },
+
+  "spacing": {
+    "primitive": {
+      "0": { "value": "0px", "type": "dimension" },
+      "1": { "value": "4px", "type": "dimension" },
+      "2": { "value": "8px", "type": "dimension" },
+      "3": { "value": "12px", "type": "dimension" },
+      "4": { "value": "16px", "type": "dimension" },
+      "5": { "value": "20px", "type": "dimension" },
+      "6": { "value": "24px", "type": "dimension" },
+      "8": { "value": "32px", "type": "dimension" },
+      "10": { "value": "40px", "type": "dimension" },
+      "12": { "value": "48px", "type": "dimension" },
+      "16": { "value": "64px", "type": "dimension" },
+      "20": { "value": "80px", "type": "dimension" },
+      "description": "4px-base modular scale — a standard default the design pass can draw from; every spacing value used should resolve to one of these steps."
+    },
+    "semantic": {
+      "cardPadding":  { "value": "{spacing.primitive.6}", "type": "dimension" },
+      "componentGap": { "value": "{spacing.primitive.4}", "type": "dimension" },
+      "inlineGap":    { "value": "{spacing.primitive.2}", "type": "dimension" },
+      "sectionGap":   { "value": "{spacing.primitive.16}", "type": "dimension" },
+      "pageMargin":   { "value": "{spacing.primitive.8}", "type": "dimension" },
+      "messageBubbleMaxWidth": { "value": "560px", "type": "dimension", "description": "Derived, not from the brief — prevents message bubbles from spanning the full detail-panel width at desktop sizes, which reads as a form field rather than a conversation." },
+      "chipGap": { "value": "{spacing.primitive.2}", "type": "dimension", "description": "Gap between attachment/category chips when several appear in a row." }
+    }
+  },
+
+  "elevation": {
+    "none":    { "value": "none", "type": "shadow", "description": "Default for cards and surfaces — separation comes from white-fill-on-canvas, per the brief's 'flat, almost no shadows' direction." },
+    "overlay": { "value": "0px 4px 16px rgba(0, 3, 22, 0.06)", "type": "shadow", "description": "Reserved for transient layers that must lift off the page: dropdowns, modals, and the request-creation drawer specified in product_design_direction.md §5." }
+  },
+
+  "component": {
+    "sidebar": {
+      "background":       { "value": "{color.semantic.background.canvas}", "type": "color", "description": "Direct reference, not an independent value — enforces the brief's 'no dark panel of its own' constraint." },
+      "textDefault":       { "value": "{color.semantic.text.secondary}", "type": "color" },
+      "textActive":        { "value": "{color.semantic.text.primary}", "type": "color" },
+      "iconDefault":       { "value": "{color.primitive.neutral.400}", "type": "color" },
+      "iconActive":        { "value": "{color.primitive.brand.blue.500}", "type": "color" },
+      "activeBackground":  { "value": "{color.semantic.background.surfaceSelected}", "type": "color" },
+      "labelConsistency":  "Nav label text must read 'Requests' identically to the page's own H1 — research_ux_audit.md finding #6 (current build's nav says 'Requests,' page says 'Cases')."
+    },
+    "button": {
+      "primary": {
+        "background":         { "value": "{color.semantic.interactive.primaryDefault}", "type": "color" },
+        "backgroundHover":    { "value": "{color.semantic.interactive.primaryHover}", "type": "color" },
+        "backgroundActive":   { "value": "{color.semantic.interactive.primaryActive}", "type": "color" },
+        "backgroundDisabled": { "value": "{color.semantic.interactive.primaryDisabledBackground}", "type": "color" },
+        "text":               { "value": "{color.semantic.text.inverse}", "type": "color" },
+        "textDisabled":       { "value": "{color.semantic.interactive.primaryDisabledText}", "type": "color" },
+        "radius":             { "value": "{radius.semantic.button}", "type": "dimension" },
+        "paddingX":           { "value": "{spacing.primitive.6}", "type": "dimension" },
+        "paddingY":           { "value": "{spacing.primitive.3}", "type": "dimension" },
+        "typography":         { "value": "{typography.scale.bodyMedium}", "type": "typography" },
+        "description": "The single CTA button style for the entire system, per the brief's constraint. Do not create a second filled-button variant — use size/placement instead."
+      },
+      "textLink": {
+        "text":       { "value": "{color.semantic.text.brand}", "type": "color" },
+        "textHover":  { "value": "{color.primitive.brand.blue.600}", "type": "color" },
+        "background": { "value": "transparent", "type": "color" },
+        "description": "Every secondary action (Cancel, 'View all,' etc.) — no border, no fill, no second button shape."
+      }
+    },
+    "card": {
+      "background":  { "value": "{color.semantic.background.surface}", "type": "color" },
+      "border":      { "value": "{color.semantic.border.subtle}", "type": "color" },
+      "borderWidth": { "value": "1px", "type": "dimension" },
+      "radius":      { "value": "{radius.semantic.card}", "type": "dimension" },
+      "padding":     { "value": "{spacing.semantic.cardPadding}", "type": "dimension" },
+      "shadow":      { "value": "{elevation.none}", "type": "shadow" }
+    },
+    "input": {
+      "background":      { "value": "{color.semantic.background.surface}", "type": "color" },
+      "border":          { "value": "{color.semantic.border.subtle}", "type": "color" },
+      "borderFocus":     { "value": "{color.semantic.border.focus}", "type": "color" },
+      "radius":          { "value": "{radius.semantic.input}", "type": "dimension" },
+      "text":            { "value": "{color.semantic.text.primary}", "type": "color" },
+      "placeholderText": { "value": "{color.semantic.text.secondary}", "type": "color" },
+      "paddingX":        { "value": "{spacing.primitive.4}", "type": "dimension" },
+      "paddingY":        { "value": "{spacing.primitive.3}", "type": "dimension" }
+    },
+    "badge": {
+      "radius":         { "value": "{radius.semantic.badge}", "type": "dimension" },
+      "paddingX":       { "value": "{spacing.primitive.3}", "type": "dimension" },
+      "paddingY":       { "value": "{spacing.primitive.1}", "type": "dimension" },
+      "typography":     { "value": "{typography.scale.caption}", "type": "typography" },
+      "employeeStatusColors": { "value": "{color.semantic.employeeStatus}", "type": "color", "description": "The four states actually used by this task's UI: withHr, waitingForYou, resolved, closed." },
+      "rawStatusColors":      { "value": "{color.semantic.status}", "type": "color", "description": "Reserved for a future HR-side queue view showing all five raw statuses." },
+      "priorityColors":       { "value": "{color.semantic.priority}", "type": "color", "description": "Out of scope for this task's UI — see priority.usageNote." }
+    },
+    "requestCard": {
+      "background":       { "value": "{color.semantic.background.surface}", "type": "color" },
+      "border":           { "value": "{color.semantic.border.subtle}", "type": "color" },
+      "needsYouAccent":   { "value": "{color.semantic.employeeStatus.waitingForYou.accent}", "type": "color", "description": "Left-border or dot accent shown at the list level when a request is in the waitingForYou state, so an employee can tell which request needs them without opening it — product_design_direction.md §3." },
+      "titleTypography":  { "value": "{typography.scale.h3}", "type": "typography" },
+      "metaTypography":   { "value": "{typography.scale.caption}", "type": "typography" }
+    },
+    "progressTracker": {
+      "stepColors": { "value": "{color.semantic.progressTracker}", "type": "color" },
+      "stepSize":   { "value": "8px", "type": "dimension", "description": "Derived — small enough to stay secondary to the primary status badge, per product_design_direction.md describing this as an optional companion, not a replacement." }
+    },
+    "messageBubble": {
+      "employee": { "value": "{color.semantic.message.employee}", "type": "color" },
+      "hr":       { "value": "{color.semantic.message.hr}", "type": "color" },
+      "radius":   { "value": "{radius.primitive.lg}", "type": "dimension", "description": "16px — distinct from the 24px card radius so bubbles read as content within a card, not as cards themselves." },
+      "padding":  { "value": "{spacing.primitive.4}", "type": "dimension" },
+      "maxWidth": { "value": "{spacing.semantic.messageBubbleMaxWidth}", "type": "dimension" },
+      "typography": { "value": "{typography.scale.bodyLarge}", "type": "typography" }
+    },
+    "systemEventRow": {
+      "colors":     { "value": "{color.semantic.message.systemEvent}", "type": "color" },
+      "typography": { "value": "{typography.scale.caption}", "type": "typography" },
+      "groupable":  true,
+      "description": "Consecutive system events (e.g. multiple status changes) should collapse into one 'Status updated N times' row, expandable — research_ux_audit.md's timeline-clutter finding and product_design_direction.md's long-conversation edge case."
+    },
+    "composer": {
+      "background":       { "value": "{color.semantic.background.surface}", "type": "color" },
+      "border":           { "value": "{color.semantic.border.subtle}", "type": "color" },
+      "borderDragOver":   { "value": "{color.semantic.border.focus}", "type": "color", "description": "Real drag-and-drop visual state — the current MVP only claims this capability in placeholder copy (research_ux_audit.md finding #10)." },
+      "radius":           { "value": "{radius.semantic.input}", "type": "dimension" },
+      "closedNotice": {
+        "background": { "value": "{color.primitive.neutral.100}", "type": "color" },
+        "text":       { "value": "{color.semantic.text.secondary}", "type": "color" },
+        "description": "Informational, not alarmed — states that sending a message reopens the request. Neutral, not red/error-colored, since reopening is an expected, low-friction action (product_design_direction.md §3 and §7)."
+      }
+    },
+    "attachmentChip": {
+      "background": { "value": "{color.primitive.neutral.50}", "type": "color" },
+      "border":     { "value": "{color.semantic.border.subtle}", "type": "color" },
+      "icon":       { "value": "{color.primitive.neutral.400}", "type": "color" },
+      "text":       { "value": "{color.semantic.text.primary}", "type": "color" },
+      "removeIcon": { "value": "{color.semantic.text.secondary}", "type": "color" },
+      "removeIconHover": { "value": "{color.primitive.status.red.500}", "type": "color" },
+      "radius":     { "value": "{radius.semantic.chip}", "type": "dimension" },
+      "description": "Filename/size preview chip, shown both in the composer before sending and inline in a message that carries a file. Entirely absent from the current MVP."
+    },
+    "categoryChip": {
+      "background": { "value": "{color.primitive.neutral.100}", "type": "color" },
+      "text":       { "value": "{color.semantic.text.secondary}", "type": "color" },
+      "radius":     { "value": "{radius.semantic.chip}", "type": "dimension" },
+      "description": "Optional request-category selector at creation (Benefits / Payroll / Documents / Leave / Other), per product_design_direction.md §3. Deliberately neutral, not status-colored, so it never competes visually with a real status badge."
+    },
+    "emptyState": {
+      "noRequestsYet": {
+        "iconBackground": { "value": "{color.primitive.brand.blue.50}", "type": "color" },
+        "iconColor":      { "value": "{color.primitive.brand.blue.500}", "type": "color" },
+        "description": "First-touch, CTA-forward variant — brand-tinted, inviting. Per product_design_direction.md §4/§5, must sell the feature, not just announce absence."
+      },
+      "noResultsForFilter": {
+        "iconBackground": { "value": "{color.primitive.neutral.100}", "type": "color" },
+        "iconColor":      { "value": "{color.primitive.neutral.400}", "type": "color" },
+        "description": "Neutral, low-key variant for an empty search/filter result — deliberately distinct from noRequestsYet so the two empty states don't collapse into one lazy component (product_design_direction.md §4)."
+      }
+    },
+    "focusRing": {
+      "color":  { "value": "{color.semantic.border.focus}", "type": "color" },
+      "width":  { "value": "2px", "type": "dimension" },
+      "offset": { "value": "2px", "type": "dimension" },
+      "style":  { "value": "solid", "type": "string" },
+      "description": "Single accepted focus treatment for every interactive element, applied on :focus-visible."
+    }
+  },
+
+  "breakpoint": {
+    "desktop": { "value": "1280px", "type": "dimension", "description": "Primary and only target for this task per the brief." },
+    "note": "Mobile breakpoints are intentionally not defined — the brief states mobile is 'a nice bonus, not a criterion.'"
+  }
+}
