@@ -48,6 +48,11 @@
   .app-shell { padding-top: var(--space-12); }
   .breadcrumb[data-nav] { cursor: pointer; }
   .breadcrumb[data-nav]:hover { color: var(--text-brand); }
+  /* .scrim/.drawer (foundations.css) are position:fixed, so .app-shell's padding-top above
+     doesn't affect them — they still start at the very top of the viewport, under .proto-nav's
+     higher z-index. Scoped here (not in foundations.css) because that .scrim rule is shared with
+     the landing page's demo modal, which has no prototype nav bar to offset for. */
+  #main-content .scrim { top: var(--space-12); }
 </style>
 </head>
 <body>

@@ -129,15 +129,19 @@ function messageBubble(m) {
   }
   const cls = m.from === 'employee' ? 'employee' : 'hr';
   const sender = m.from === 'employee' ? 'You' : escapeHtml(m.name);
+  const msgAttachments = m.attachments?.length
+    ? `<div class="msg-attachments">${m.attachments.map(a => attachmentChip(a, false)).join('')}</div>`
+    : '';
   return `<div class="message-bubble ${cls}">
     <div class="sender">${sender}</div>
     <p>${escapeHtml(m.text)}</p>
+    ${msgAttachments}
     <span class="timestamp">${escapeHtml(m.time)}</span>
   </div>`;
 }
 
-function attachmentChip(a, removable) {
-  const remove = removable ? `<button type="button" class="remove" aria-label="Remove ${escapeHtml(a.name)}" data-action="remove-pending-attachment" data-name="${escapeHtml(a.name)}">✕</button>` : '';
+function attachmentChip(a, removable, removeAction = 'remove-pending-attachment') {
+  const remove = removable ? `<button type="button" class="remove" aria-label="Remove ${escapeHtml(a.name)}" data-action="${removeAction}" data-name="${escapeHtml(a.name)}">✕</button>` : '';
   return `<span class="attachment-chip">${ICON.file}${escapeHtml(a.name)} <span class="size">· ${escapeHtml(a.size)}</span>${remove}</span>`;
 }
 
