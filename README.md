@@ -113,7 +113,7 @@ The product showcase is the most deliberate piece of storytelling on the page: i
 
 **Token file:** `03_tokens/design_tokens.json` — the single source of truth for both parts, structured as `meta → color → typography → radius → spacing → elevation → component → breakpoint`, with primitive values feeding semantic aliases feeding component-level tokens (e.g. `component.button.primary` resolves through semantic and primitive layers, not a hardcoded hex).
 
-**Structural foundation:** shadcn/ui's component primitives and CSS-variable theming model, chosen because its interaction set (dropdown, select, dialog, tabs) already matches what these screens need, and its theming approach maps directly onto a token file with no translation layer — not because the brief requires that specific library.
+**Design reference, not a build dependency:** shadcn/ui's component set and CSS-variable theming *approach* — not its code — informed how this system is shaped, because its interaction set (dropdown, select, dialog, tabs) matches what these screens need and its token-driven theming model was a useful reference for structuring token → component relationships. The implementation itself is hand-written CSS with its own naming (`foundations.css`, `landing.css`); there's no Tailwind, no Radix, and none of shadcn's own token names anywhere in this repository, and every value in `design_tokens.json` would need remapping to actually compile against shadcn's theme layer. Not required by the brief either way, which names it only as one acceptable starting point among others (Untitled UI).
 
 **Where the brand overrides shadcn's defaults**, enforced at the token level rather than by convention:
 

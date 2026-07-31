@@ -115,8 +115,55 @@
     targets.forEach(function (el) { observer.observe(el); });
   }
 
+  // Demo request modal — the actual destination for the primary "Book a Demo" CTA (Item #9).
+  // Same accessible-disclosure shape as setupMobileNav above: Escape closes it, a backdrop click
+  // closes it, and focus returns to whichever button opened it.
+  function setupDemoModal() {
+    var modal = document.getElementById('demo-modal');
+    var form = document.getElementById('demo-form');
+    var confirmation = document.getElementById('demo-confirmation');
+    if (!modal || !form || !confirmation) return;
+    var lastFocused = null;
+
+    function isOpen() { return !modal.hidden; }
+
+    function openModal(trigger) {
+      lastFocused = trigger || document.activeElement;
+      modal.hidden = false;
+      var firstField = document.getElementById('demo-name');
+      if (firstField) firstField.focus();
+    }
+
+    function closeModal() {
+      modal.hidden = true;
+      form.hidden = false;
+      confirmation.hidden = true;
+      form.reset();
+      if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+    }
+
+    document.querySelectorAll('[data-action="open-demo-modal"]').forEach(function (btn) {
+      btn.addEventListener('click', function () { openModal(btn); });
+    });
+    modal.querySelectorAll('[data-action="close-demo-modal"]').forEach(function (btn) {
+      btn.addEventListener('click', closeModal);
+    });
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen()) closeModal(); });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      form.hidden = true;
+      confirmation.hidden = false;
+      var doneBtn = confirmation.querySelector('button');
+      if (doneBtn) doneBtn.focus();
+    });
+  }
+
   setupMobileNav();
   setupShowcaseTabs();
   setupRevealAnimations();
   setupHeroSequence();
+  setupDemoModal();
 })();

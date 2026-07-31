@@ -55,6 +55,18 @@ let requests = [
 let nextIdNum = 6;
 let pendingAttachments = []; // files staged in the Create Request drawer, cleared on submit/close
 
+// ---------- Persisted UI state (survives re-renders and hash navigation within a session) ----------
+const DEFAULT_CATEGORY = 'Benefits';
+let appState = { filter: 'needs-you', search: '' }; // list-pane filter tab + search query
+let draftRequest = { title: '', description: '', category: DEFAULT_CATEGORY }; // Create Request drawer, in progress
+let formErrors = { title: false, description: false };
+
+function resetDraft() {
+  pendingAttachments = [];
+  draftRequest = { title: '', description: '', category: DEFAULT_CATEGORY };
+  formErrors = { title: false, description: false };
+}
+
 // ---------- Status metadata (mirrors color.semantic.employeeStatus in design_tokens.json) ----------
 const STATUS_META = {
   'with-hr':  { label: 'With HR',        steps: ['complete', 'current', 'upcoming'] },
@@ -67,6 +79,14 @@ const STEP_LABELS = {
   'waiting': 'Submitted → With HR → Waiting for you → Resolved',
   'resolved': 'Submitted → With HR → Resolved',
   'closed': 'Submitted → With HR → Resolved'
+};
+// Per-dot labels (Item B) — same sequence as STEP_LABELS, just not pre-joined, so each one can be
+// rendered directly under its own dot instead of as one trailing string.
+const STEP_NAMES = {
+  'with-hr': ['Submitted', 'With HR', 'Resolved'],
+  'waiting': ['Submitted', 'With HR', 'Waiting for you', 'Resolved'],
+  'resolved': ['Submitted', 'With HR', 'Resolved'],
+  'closed': ['Submitted', 'With HR', 'Resolved']
 };
 
 const ICON = {
@@ -90,15 +110,16 @@ function statusBadge(status) {
 
 function progressTracker(status) {
   const steps = STATUS_META[status].steps;
+  const names = STEP_NAMES[status];
   let html = `<div class="progress-tracker" role="img" aria-label="Progress: ${escapeHtml(STEP_LABELS[status])}, currently ${escapeHtml(STATUS_META[status].label)}">`;
   steps.forEach((s, i) => {
-    html += `<div class="step ${s}"></div>`;
+    html += `<div class="progress-step"><div class="step ${s}"></div><span class="step-label">${escapeHtml(names[i])}</span></div>`;
     if (i < steps.length - 1) {
       const connectorState = (s === 'complete') ? 'complete' : 'upcoming';
       html += `<div class="connector ${connectorState}"></div>`;
     }
   });
-  html += `<span class="step-label" style="margin-left:8px">${escapeHtml(STEP_LABELS[status])}</span></div>`;
+  html += `</div>`;
   return html;
 }
 
@@ -125,9 +146,8 @@ function requestCard(r, selectedId) {
   const selected = r.id === selectedId ? ' selected' : '';
   const current = r.id === selectedId ? ' aria-current="true"' : '';
   return `<button type="button" class="request-card${needsYou}${selected}" data-nav="/requests/${r.id}"${current}>
-    <div class="row-top"><span class="title">${escapeHtml(r.title)}</span></div>
+    <div class="row-top"><span class="title">${escapeHtml(r.title)}</span>${statusBadge(r.status)}</div>
     <div class="meta"><span class="category-tag">${escapeHtml(r.category)}</span>·<span>${escapeHtml(r.date)}</span></div>
-    ${statusBadge(r.status)}
   </button>`;
 }
 
@@ -136,37 +156,58 @@ function sortedForList() {
   return [...requests].sort((a, b) => (a.status === 'waiting' ? -1 : 0) - (b.status === 'waiting' ? -1 : 0));
 }
 
+// ---------- List filtering + search (Items #1, #7 — live search and a persisted filter tab,
+// both backed by appState so navigating away and back never silently resets them) ----------
+function getFilteredList() {
+  let list = sortedForList();
+  if (appState.filter === 'needs-you') list = list.filter(r => r.status === 'waiting');
+  const q = appState.search.trim().toLowerCase();
+  if (q) list = list.filter(r => r.title.toLowerCase().includes(q) || r.category.toLowerCase().includes(q));
+  return list;
+}
+
+function renderListCards(selectedId) {
+  const list = getFilteredList();
+  if (list.length) return list.map(r => requestCard(r, selectedId)).join('');
+  if (appState.search.trim()) {
+    return `<div class="empty-state neutral compact">
+      <div class="icon-circle">${ICON.search}</div>
+      <p class="text-body-md">No requests match "${escapeHtml(appState.search.trim())}". Try a different search, or clear it to see everything.</p>
+      <button type="button" class="btn-text" data-action="clear-search">Clear search</button>
+    </div>`;
+  }
+  return `<div class="empty-state neutral compact"><div class="icon-circle">${ICON.inbox}</div><p class="text-body-md">Nothing needs you right now.</p><button type="button" class="btn-text" data-action="filter" data-filter="all">View all requests</button></div>`;
+}
+
 function filterTabs(activeTab) {
+  const tab = activeTab || appState.filter;
   return `<div class="filter-tabs" role="group" aria-label="Filter requests">
-    <button type="button" class="filter-tab${activeTab === 'needs-you' ? ' selected' : ''}" aria-pressed="${activeTab === 'needs-you'}" data-action="filter" data-filter="needs-you">Needs you</button>
-    <button type="button" class="filter-tab${activeTab === 'all' ? ' selected' : ''}" aria-pressed="${activeTab === 'all'}" data-action="filter" data-filter="all">All</button>
+    <button type="button" class="filter-tab${tab === 'needs-you' ? ' selected' : ''}" aria-pressed="${tab === 'needs-you'}" data-action="filter" data-filter="needs-you">Needs you</button>
+    <button type="button" class="filter-tab${tab === 'all' ? ' selected' : ''}" aria-pressed="${tab === 'all'}" data-action="filter" data-filter="all">All</button>
   </div>`;
 }
 
-function listPane(selectedId, opts) {
-  opts = opts || {};
-  const activeTab = opts.filter || 'needs-you';
-  let list = sortedForList();
-  if (activeTab === 'needs-you') list = list.filter(r => r.status === 'waiting');
-  const cards = list.length
-    ? list.map(r => requestCard(r, selectedId)).join('')
-    : `<div class="empty-state neutral compact"><div class="icon-circle">${ICON.inbox}</div><p class="text-body-md">Nothing needs you right now.</p><button type="button" class="btn-text" data-action="filter" data-filter="all">View all requests</button></div>`;
+function listPane(selectedId) {
   return `<div class="detail-list-pane">
     <div class="list-toolbar">
-      ${filterTabs(activeTab)}
-      <input class="input" type="search" aria-label="Search requests" placeholder="Search requests">
+      ${filterTabs()}
+      <input class="input" type="search" aria-label="Search requests" placeholder="Search requests" value="${escapeHtml(appState.search)}">
     </div>
-    <div class="request-list">${cards}</div>
+    <div class="request-list" id="request-list">${renderListCards(selectedId)}</div>
   </div>`;
 }
 
 function composer(requestId, closed) {
   const notice = closed ? `<div class="closed-notice" style="margin-bottom:12px">This request is closed — sending a message below will reopen it.</div>` : '';
   return `${notice}<form class="composer" data-request-id="${requestId}" data-action="send-reply">
+    <div class="composer-toolbar" role="group" aria-label="Formatting">
+      <button type="button" class="composer-format" data-action="format" data-format="bold" aria-label="Bold"><strong>B</strong></button>
+      <button type="button" class="composer-format" data-action="format" data-format="italic" aria-label="Italic"><em>I</em></button>
+    </div>
     <textarea class="input" placeholder="${closed ? 'Ask a follow-up…' : 'Write a message…'}" required></textarea>
     <div class="composer-footer">
       <button type="button" class="composer-attach">${ICON.attach}Attach files</button>
-      <button type="submit" class="btn-primary">Send</button>
+      <button type="submit" class="btn-primary" disabled>Send</button>
     </div>
   </form>`;
 }
@@ -189,7 +230,7 @@ function requestDetail(r) {
     ${r.status === 'resolved' ? `<div class="resolved-prompt">
       <p>Did this answer your question?</p>
       <div class="actions"><span class="text-caption text-secondary">No action needed — this closes on its own soon.</span>
-      <button type="button" class="btn-text" data-action="preview-status" data-id="${r.id}" data-status="closed">No, follow up</button></div>
+      <button type="button" class="btn-text" data-action="focus-reply">No, follow up</button></div>
     </div>` : ''}
     ${r.attachments.length ? `<div class="attachments-summary"><h3 class="text-h3">Files in this request</h3><div class="chip-row">${r.attachments.map(a => attachmentChip(a, false)).join('')}</div></div>` : ''}
     ${composer(r.id, closed)}`;
@@ -206,6 +247,8 @@ function createDrawer() {
   const chips = pendingAttachments.length
     ? pendingAttachments.map(a => attachmentChip(a, true)).join('')
     : '';
+  const titleError = formErrors.title ? `<span class="field-error" id="req-title-error" role="alert">Title is required.</span>` : '';
+  const descError = formErrors.description ? `<span class="field-error" id="req-description-error" role="alert">Description is required.</span>` : '';
   return `<div class="scrim">
     <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="new-request-title">
       <div class="drawer-header">
@@ -215,16 +258,18 @@ function createDrawer() {
       <fieldset>
         <legend class="field-label">What's this about? <span class="text-secondary" style="font-weight:400">(optional)</span></legend>
         <div class="chip-choices" role="group" aria-label="Request category" id="category-group">
-          ${categories.map((c, i) => `<button type="button" class="category-chip${i === 0 ? ' selected' : ''}" aria-pressed="${i === 0}" data-action="pick-category">${c}</button>`).join('')}
+          ${categories.map(c => `<button type="button" class="category-chip${c === draftRequest.category ? ' selected' : ''}" aria-pressed="${c === draftRequest.category}" data-action="pick-category">${c}</button>`).join('')}
         </div>
       </fieldset>
       <div>
         <label class="field-label" for="req-title">Title</label>
-        <input class="input" id="req-title" name="req-title" placeholder="e.g. Question about parental leave">
+        <input class="input${formErrors.title ? ' has-error' : ''}" id="req-title" name="req-title" placeholder="e.g. Question about parental leave" value="${escapeHtml(draftRequest.title)}" aria-required="true"${formErrors.title ? ' aria-invalid="true" aria-describedby="req-title-error"' : ''}>
+        ${titleError}
       </div>
       <div>
         <label class="field-label" for="req-description">Describe your request</label>
-        <textarea class="input" id="req-description" name="req-description" style="min-height:140px" placeholder="Tell HR what you need — the more detail, the faster this gets answered."></textarea>
+        <textarea class="input${formErrors.description ? ' has-error' : ''}" id="req-description" name="req-description" style="min-height:140px" placeholder="Tell HR what you need — the more detail, the faster this gets answered." aria-required="true"${formErrors.description ? ' aria-invalid="true" aria-describedby="req-description-error"' : ''}>${escapeHtml(draftRequest.description)}</textarea>
+        ${descError}
       </div>
       <div>
         <label class="field-label" id="req-attachments-label">Attachments <span class="text-secondary" style="font-weight:400">(optional)</span></label>
@@ -255,7 +300,7 @@ function pageHeader(opts) {
 function renderRequestsView(selectedId, opts) {
   opts = opts || {};
   const body = pageHeader() + `<div class="detail-layout">
-    ${listPane(selectedId, opts)}
+    ${listPane(selectedId)}
     <div class="detail-main-pane">${selectedId ? requestDetail(requests.find(r => r.id === selectedId)) : detailPlaceholder()}</div>
   </div>`;
   if (!opts.showCreate) return body;
@@ -390,6 +435,9 @@ function wireDragAndDrop() {
       e.preventDefault(); dz.classList.remove('drag-over');
       const files = Array.from(e.dataTransfer.files || []);
       files.forEach(f => pendingAttachments.push({ name: f.name, size: (f.size / 1024).toFixed(0) + ' KB' }));
+      // draftRequest already holds whatever the employee has typed (kept in sync by the delegated
+      // 'input' listener below), so re-rendering the drawer here no longer wipes title/description/
+      // category — only pendingAttachments changes (Item #4).
       if (files.length) render(), navigate('/requests/new');
     });
   }
@@ -404,25 +452,55 @@ document.addEventListener('click', e => {
   // bubbles up from something inside .drawer. This replaces an earlier onclick="stopPropagation()" on
   // .drawer that was meant to achieve the same thing but instead blocked every click inside the drawer
   // (Submit, Cancel, category chips, attachment removal) from ever reaching this delegated listener.
-  if (e.target.classList.contains('scrim')) { pendingAttachments = []; navigate('/requests'); return; }
+  if (e.target.classList.contains('scrim')) { resetDraft(); navigate('/requests'); return; }
 
   const actionEl = e.target.closest('[data-action]');
   if (!actionEl) return;
   const action = actionEl.getAttribute('data-action');
 
-  if (action === 'open-create') { pendingAttachments = []; navigate('/requests/new'); }
-  else if (action === 'close-drawer') { pendingAttachments = []; navigate('/requests'); }
+  if (action === 'open-create') { resetDraft(); navigate('/requests/new'); }
+  else if (action === 'close-drawer') { resetDraft(); navigate('/requests'); }
   else if (action === 'filter') {
+    appState.filter = actionEl.getAttribute('data-filter');
     const path = currentPath();
     const id = path.startsWith('/requests/') ? path.split('/')[2] : null;
-    document.getElementById('main-content').innerHTML = renderRequestsView(id && requests.some(r => r.id === id) ? id : null, { filter: actionEl.getAttribute('data-filter') });
-    wireDragAndDrop();
+    const selectedId = id && requests.some(r => r.id === id) ? id : null;
+    const listPaneEl = document.querySelector('.detail-list-pane');
+    if (listPaneEl) {
+      listPaneEl.outerHTML = listPane(selectedId);
+      document.querySelector(`.filter-tab[data-filter="${appState.filter}"]`)?.focus();
+    }
   }
-  else if (action === 'preview-status') {
-    const r = requests.find(x => x.id === actionEl.getAttribute('data-id'));
-    if (r) { r.status = actionEl.getAttribute('data-status'); render(); }
+  else if (action === 'clear-search') {
+    appState.search = '';
+    render();
+    document.querySelector('input[type="search"]')?.focus();
+  }
+  else if (action === 'format') {
+    // Minimal formatting affordance (Item G) — wraps the current textarea selection in
+    // markdown-style markers rather than building a full rich-text editor; the composer stays a
+    // plain <textarea>, so this is real formatting capability, not a decorative toolbar.
+    const textarea = actionEl.closest('.composer')?.querySelector('textarea');
+    if (!textarea) return;
+    const marker = actionEl.getAttribute('data-format') === 'bold' ? '**' : '_';
+    const start = textarea.selectionStart, end = textarea.selectionEnd;
+    const value = textarea.value;
+    textarea.value = value.slice(0, start) + marker + value.slice(start, end) + marker + value.slice(end);
+    textarea.focus();
+    textarea.selectionStart = start + marker.length;
+    textarea.selectionEnd = end + marker.length;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  else if (action === 'focus-reply') {
+    // Employee-facing control on a resolved request — it must never mutate ticket status itself
+    // (that was the role-boundary violation this replaces). It only opens the reply composer;
+    // actually reopening the request happens the same way it does everywhere else: by sending
+    // a message (see the 'submit' listener below).
+    const textarea = document.querySelector('.composer textarea');
+    if (textarea) { textarea.focus(); textarea.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   }
   else if (action === 'pick-category') {
+    draftRequest.category = actionEl.textContent.trim();
     document.querySelectorAll('#category-group .category-chip').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false'); });
     actionEl.classList.add('selected'); actionEl.setAttribute('aria-pressed', 'true');
   }
@@ -432,18 +510,83 @@ document.addEventListener('click', e => {
     document.getElementById('pending-attachments').innerHTML = pendingAttachments.map(a => attachmentChip(a, true)).join('');
   }
   else if (action === 'submit-request') {
-    const title = document.getElementById('req-title').value.trim() || 'Untitled request';
-    const desc = document.getElementById('req-description').value.trim() || '(no description provided)';
-    const category = document.querySelector('#category-group .category-chip.selected')?.textContent.trim() || 'Other';
+    const titleEl = document.getElementById('req-title');
+    const descEl = document.getElementById('req-description');
+    const title = titleEl.value.trim();
+    const desc = descEl.value.trim();
+
+    formErrors.title = !title;
+    formErrors.description = !desc;
+    if (formErrors.title || formErrors.description) {
+      draftRequest.title = titleEl.value;
+      draftRequest.description = descEl.value;
+      const drawerScrim = document.querySelector('.scrim');
+      if (drawerScrim) drawerScrim.outerHTML = createDrawer();
+      document.getElementById(formErrors.title ? 'req-title' : 'req-description')?.focus();
+      return;
+    }
+
+    const category = draftRequest.category || 'Other';
     const id = 'r' + (nextIdNum++);
     requests.unshift({
       id, title, category, date: 'Just now', status: 'with-hr',
       messages: [{ from: 'employee', text: desc, time: 'Just now' }, { from: 'system', text: 'Request received — assigned to HR' }],
       attachments: pendingAttachments.slice()
     });
-    pendingAttachments = [];
+    resetDraft();
     navigate('/requests/' + id);
   }
+});
+
+// Delegated 'input' listener: keeps the Create Request draft (title/description) and the live
+// search query in sync with what's on screen, without a full re-render on every keystroke.
+document.addEventListener('input', e => {
+  if (e.target.id === 'req-title') {
+    draftRequest.title = e.target.value;
+    if (formErrors.title && e.target.value.trim()) {
+      formErrors.title = false;
+      e.target.classList.remove('has-error');
+      e.target.removeAttribute('aria-invalid');
+      document.getElementById('req-title-error')?.remove();
+    }
+    return;
+  }
+  if (e.target.id === 'req-description') {
+    draftRequest.description = e.target.value;
+    if (formErrors.description && e.target.value.trim()) {
+      formErrors.description = false;
+      e.target.classList.remove('has-error');
+      e.target.removeAttribute('aria-invalid');
+      document.getElementById('req-description-error')?.remove();
+    }
+    return;
+  }
+  if (e.target.matches('.composer textarea')) {
+    // Send now genuinely reflects whether there's anything to send (Item G) — previously it
+    // rendered fully enabled regardless of content, the opposite of what research_ux_audit.md's
+    // finding asked for.
+    const sendBtn = e.target.closest('.composer')?.querySelector('button[type="submit"]');
+    if (sendBtn) sendBtn.disabled = !e.target.value.trim();
+    return;
+  }
+  if (e.target.matches('input[type="search"]')) {
+    appState.search = e.target.value;
+    const path = currentPath();
+    const id = path.startsWith('/requests/') ? path.split('/')[2] : null;
+    const selectedId = id && requests.some(r => r.id === id) ? id : null;
+    const listEl = document.getElementById('request-list');
+    if (listEl) listEl.innerHTML = renderListCards(selectedId);
+  }
+});
+
+// Escape closes the New Request drawer and returns focus to the toggle that opened it — same
+// accessible-disclosure pattern landing.js already implements for the mobile nav (Item #2).
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (currentPath() !== '/requests/new') return;
+  resetDraft();
+  navigate('/requests');
+  setTimeout(() => document.querySelector('[data-action="open-create"]')?.focus(), 0);
 });
 
 document.addEventListener('submit', e => {
@@ -457,7 +600,7 @@ document.addEventListener('submit', e => {
   const r = requests.find(x => x.id === id);
   if (!r) return;
   r.messages.push({ from: 'employee', text, time: 'Just now' });
-  if (r.status === 'waiting') r.status = 'with-hr';
+  if (r.status === 'waiting' || r.status === 'resolved') r.status = 'with-hr';
   else if (r.status === 'closed') { r.status = 'with-hr'; r.messages.push({ from: 'system', text: 'Reopened by your reply' }); }
   render();
 });

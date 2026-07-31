@@ -25,9 +25,18 @@ body { overflow-x: hidden; overflow-y: visible; height: auto; min-height: 100vh;
   position: absolute; left: var(--space-4); top: -48px; z-index: 60;
   background: var(--blue-500); color: var(--text-inverse);
   padding: var(--space-3) var(--space-5); border-radius: var(--radius-input);
-  font-size: 14px; font-weight: var(--fw-medium); transition: top 0.15s ease;
+  font-size: var(--text-body-md); font-weight: var(--fw-medium); transition: top 0.15s ease;
 }
 .skip-link:focus { top: var(--space-4); }
+
+/* This page already inherits foundations.css's global :focus-visible rule via the <link> in
+   index.html, but that dependency was silent and easy to break (e.g. if this stylesheet were
+   ever reused standalone) — restated here explicitly so the landing page owns its own keyboard
+   focus visibility rather than relying on import order. */
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
 
 /* ===== Landing/Nav ===== */
 .landing-nav {
@@ -38,10 +47,10 @@ body { overflow-x: hidden; overflow-y: visible; height: auto; min-height: 100vh;
 }
 .landing-nav__brand { display: flex; align-items: center; gap: var(--space-3); }
 .landing-nav__brand svg { width: 22px; height: 15px; }
-.landing-nav__brand span { font-size: 16px; font-weight: var(--fw-semibold); color: var(--text-primary); }
-.landing-nav__brand .tag { font-size: 12px; font-weight: var(--fw-semibold); color: var(--text-secondary); vertical-align: super; }
+.landing-nav__brand span { font-size: var(--text-body-lg); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.landing-nav__brand .tag { font-size: var(--text-caption); font-weight: var(--fw-semibold); color: var(--text-secondary); vertical-align: super; }
 .landing-nav__links { display: flex; align-items: center; gap: var(--space-8); }
-.landing-nav__links a:not(.btn-primary) { font-size: 14px; font-weight: var(--fw-medium); color: var(--text-secondary); transition: color 0.15s ease; }
+.landing-nav__links a:not(.btn-primary) { font-size: var(--text-body-md); font-weight: var(--fw-medium); color: var(--text-secondary); transition: color 0.15s ease; }
 .landing-nav__links a:not(.btn-primary):hover { color: var(--text-brand); }
 .landing-nav__actions { display: flex; align-items: center; gap: var(--space-6); }
 .landing-nav .btn-primary { white-space: nowrap; flex-shrink: 0; }
@@ -62,14 +71,14 @@ body { overflow-x: hidden; overflow-y: visible; height: auto; min-height: 100vh;
 }
 .hero__content { flex: 1; min-width: 0; }
 .hero__eyebrow {
-  display: inline-block; font-size: 12px; font-weight: var(--fw-semibold); color: var(--text-brand);
+  display: inline-block; font-size: var(--text-caption); font-weight: var(--fw-semibold); color: var(--text-brand);
   letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: var(--space-4);
 }
-.hero__headline { font-size: 48px; line-height: 1.15; font-weight: var(--fw-bold); color: var(--text-primary); margin: 0 0 var(--space-5); max-width: 18ch; }
-.hero__subhead { font-size: 16px; line-height: 1.5; color: var(--text-secondary); margin: 0 0 var(--space-6); max-width: 46ch; }
+.hero__headline { font-size: var(--text-display); line-height: 1.15; font-weight: var(--fw-bold); color: var(--text-primary); margin: 0 0 var(--space-5); max-width: 18ch; }
+.hero__subhead { font-size: var(--text-body-lg); line-height: 1.5; color: var(--text-secondary); margin: 0 0 var(--space-6); max-width: 46ch; }
 .hero__actions { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-3); }
-.hero__microcopy { font-size: 12px; color: var(--text-secondary); margin: 0 0 var(--space-8); }
-.hero__proof { font-size: 12px; color: var(--text-secondary); padding-top: var(--space-6); border-top: 1px solid var(--border-subtle); max-width: 42ch; }
+.hero__microcopy { font-size: var(--text-caption); color: var(--text-secondary); margin: 0 0 var(--space-8); }
+.hero__proof { font-size: var(--text-caption); color: var(--text-secondary); padding-top: var(--space-6); border-top: 1px solid var(--border-subtle); max-width: 42ch; }
 .hero__visual { flex: 1; min-width: 0; display: flex; justify-content: center; }
 
 /* A real-interface preview: a cropped Request Detail view built from the product's own component
@@ -91,7 +100,11 @@ body { overflow-x: hidden; overflow-y: visible; height: auto; min-height: 100vh;
 .mock-browser__body .detail-header h3,
 .mock-browser__body .detail-header p,
 .showcase-panel .action-required p { overflow-wrap: break-word; }
-.mock-browser__body .detail-header h3 { margin: 0 0 4px; font-size: 16px; font-weight: var(--fw-medium); color: var(--text-primary); }
+/* The hero's three cycling frames use <p>, not <h3> — they're aria-hidden mockup content, not
+   real document structure, and a heading here would jump straight from the page's <h1> to an
+   <h3> with no <h2> in between (Item #11). Styled identically either way. */
+.mock-browser__body .detail-header h3,
+.mock-browser__body .detail-header p { margin: 0 0 4px; font-size: var(--text-body-lg); font-weight: var(--fw-medium); color: var(--text-primary); }
 .mock-browser__body .message-bubble { max-width: 100%; }
 
 /* Hero workflow sequence: three frames, one visible at a time (JS-driven, see landing.js).
@@ -105,24 +118,30 @@ body { overflow-x: hidden; overflow-y: visible; height: auto; min-height: 100vh;
 
 /* ===== Section shell shared by Pain / Solution / Product / Trust ===== */
 .landing-section { padding: var(--space-16) var(--page-margin); max-width: 1280px; margin: 0 auto; scroll-margin-top: var(--space-16); }
-.landing-section__label { display: block; font-size: 12px; font-weight: var(--fw-semibold); color: var(--text-brand); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: var(--space-4); }
-.landing-section__headline { font-size: 32px; line-height: 1.2; font-weight: var(--fw-semibold); color: var(--text-primary); margin: 0 0 var(--space-4); max-width: 24ch; }
-.landing-section__intro { font-size: 16px; line-height: 1.5; color: var(--text-secondary); max-width: 60ch; margin: 0 0 var(--space-8); }
+.landing-section__label { display: block; font-size: var(--text-caption); font-weight: var(--fw-semibold); color: var(--text-brand); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: var(--space-4); }
+.landing-section__headline { font-size: var(--text-h1); line-height: 1.2; font-weight: var(--fw-semibold); color: var(--text-primary); margin: 0 0 var(--space-4); max-width: 24ch; }
+.landing-section__intro { font-size: var(--text-body-lg); line-height: 1.5; color: var(--text-secondary); max-width: 60ch; margin: 0 0 var(--space-8); }
 
 /* ===== Landing/PainComparison ===== */
 .pain-table { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-card); overflow: hidden; }
-.pain-table__col-header { font-size: 12px; font-weight: var(--fw-semibold); text-transform: uppercase; letter-spacing: 0.04em; padding: var(--space-4) var(--space-6); }
+.pain-table__col-header { font-size: var(--text-caption); font-weight: var(--fw-semibold); text-transform: uppercase; letter-spacing: 0.04em; padding: var(--space-4) var(--space-6); }
 .pain-table__col-header--old { background: var(--neutral-100); color: var(--text-secondary); }
 .pain-table__col-header--new { background: var(--blue-50); color: var(--text-brand); }
 .pain-table__row { display: contents; }
-.pain-table__cell { padding: var(--space-4) var(--space-6); font-size: 14px; line-height: 1.5; border-top: 1px solid var(--border-subtle); }
+.pain-table__cell { padding: var(--space-4) var(--space-6); font-size: var(--text-body-md); line-height: 1.5; border-top: 1px solid var(--border-subtle); }
 .pain-table__cell--old { color: var(--text-secondary); background: var(--neutral-50); }
 .pain-table__cell--new { color: var(--text-primary); background: var(--bg-surface); }
-.landing-section__takeaway { margin-top: var(--space-6); font-size: 16px; font-weight: var(--fw-medium); color: var(--text-primary); }
+.landing-section__takeaway { margin-top: var(--space-6); font-size: var(--text-body-lg); font-weight: var(--fw-medium); color: var(--text-primary); }
 
 /* ===== Landing/FeatureTile (bento) ===== */
+/* grid-template-rows was "auto auto" — each row sized independently to its own (short) medium-
+   tile copy, while the large tile spans both rows and inherits their combined height, then
+   centered its shorter content inside the leftover space. "1fr 1fr" makes both rows equal
+   fractions of the grid's own height instead, so the two medium tiles stretch to fill whatever
+   height the large tile's content actually needs — the imbalance was rows sizing independently
+   of each other, not the large tile "needing" less content (Item C). */
 .bento-grid {
-  display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: auto auto; gap: var(--space-5);
+  display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr; gap: var(--space-5);
 }
 .feature-tile {
   background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-card);
@@ -130,13 +149,21 @@ body { overflow-x: hidden; overflow-y: visible; height: auto; min-height: 100vh;
   transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
 }
 .feature-tile:hover { box-shadow: var(--shadow-overlay); border-color: var(--border-strong); transform: translateY(-2px); }
-.feature-tile--large { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; justify-content: center; }
+/* justify-content:flex-start (not center) — content anchors at the top like every other tile,
+   instead of floating as an island in the middle of a box that's now taller than the others.
+   The larger icon and heading size are the "most important tile" visual weight the research doc
+   calls for (research_landing_cro.md §1.4), not just more layout space. */
+.feature-tile--large { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; justify-content: flex-start; }
 .feature-tile--medium:nth-of-type(2) { grid-column: 2; grid-row: 1; }
 .feature-tile--medium:nth-of-type(3) { grid-column: 2; grid-row: 2; }
 .feature-tile__icon { width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--blue-50); display: flex; align-items: center; justify-content: center; margin-bottom: var(--space-4); }
 .feature-tile__icon svg { width: 20px; height: 20px; stroke: var(--blue-500); }
-.feature-tile h3 { font-size: 18px; line-height: 1.3; font-weight: var(--fw-medium); color: var(--text-primary); margin: 0 0 var(--space-2); }
-.feature-tile p { font-size: 14px; line-height: 1.5; color: var(--text-secondary); margin: 0; }
+.feature-tile--large .feature-tile__icon { width: 56px; height: 56px; margin-bottom: var(--space-5); }
+.feature-tile--large .feature-tile__icon svg { width: 26px; height: 26px; }
+.feature-tile h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: var(--fw-medium); color: var(--text-primary); margin: 0 0 var(--space-2); }
+.feature-tile--large h3 { font-size: var(--text-h2); line-height: 1.25; margin-bottom: var(--space-3); }
+.feature-tile p { font-size: var(--text-body-md); line-height: 1.5; color: var(--text-secondary); margin: 0; }
+.feature-tile--large p { font-size: var(--text-body-lg); }
 
 /* ===== Landing/ProductShowcase =====
    Tabs switch between three real product views. Every element inside a .showcase-panel reuses
@@ -145,15 +172,19 @@ body { overflow-x: hidden; overflow-y: visible; height: auto; min-height: 100vh;
    chrome and the device frame around that real content. */
 .showcase-tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-5); flex-wrap: wrap; }
 .showcase-tab {
-  font-family: var(--font-primary); font-size: 14px; font-weight: var(--fw-medium);
+  font-family: var(--font-primary); font-size: var(--text-body-lg); font-weight: var(--fw-medium);
   padding: var(--space-2) var(--space-5); border-radius: var(--radius-badge);
   border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-secondary);
   cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 .showcase-tab:hover { color: var(--text-brand); }
 .showcase-tab.is-active { background: var(--blue-500); color: var(--text-inverse); border-color: var(--blue-500); }
+/* 780px made this the smallest, quietest block on the page despite being introduced as "the
+   actual platform, not a mockup of one" — the section this sits inside is 1216px wide (1280px
+   minus --page-margin on each side). 1040px gives it real presence as the dominant element on
+   the page without stretching the detail pane's text lines to an unrealistic width (Item D). */
 .product-showcase__frame {
-  max-width: 780px; margin: 0 auto; background: var(--bg-surface);
+  max-width: 1040px; margin: 0 auto; background: var(--bg-surface);
   border: 1px solid var(--border-subtle); border-radius: var(--radius-card);
   box-shadow: var(--shadow-overlay); overflow: hidden;
 }
@@ -190,31 +221,38 @@ body { overflow-x: hidden; overflow-y: visible; height: auto; min-height: 100vh;
 
 /* ===== Landing/TrustStatement ===== */
 .trust-band { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); padding: var(--card-padding); }
-.trust-band__body { font-size: 16px; line-height: 1.5; color: var(--text-secondary); max-width: 70ch; margin: 0 0 var(--space-6); }
+.trust-band__body { font-size: var(--text-body-lg); line-height: 1.5; color: var(--text-secondary); max-width: 70ch; margin: 0 0 var(--space-6); }
 .trust-points { display: flex; flex-wrap: wrap; gap: var(--space-8); list-style: none; margin: 0; padding: 0; }
-.trust-points li { flex: 1; min-width: 220px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.trust-points li { flex: 1; min-width: 220px; font-size: var(--text-body-md); line-height: 1.5; color: var(--text-secondary); }
 .trust-points strong { display: block; color: var(--text-primary); font-weight: var(--fw-medium); margin-bottom: var(--space-1); }
+
+/* ===== Landing/DemoModal =====
+   .scrim sets display:flex unconditionally in foundations.css (author origin always beats the
+   UA default [hidden]{display:none}, regardless of source order), so the [hidden] toggle landing.js
+   uses to open/close this modal needs its own, more specific override here or the modal would
+   render open on page load. */
+#demo-modal[hidden] { display: none; }
 
 /* ===== Landing/FinalCTA ===== */
 .final-cta { text-align: center; padding: var(--space-20) var(--page-margin); max-width: 720px; margin: 0 auto; scroll-margin-top: var(--space-16); }
-.final-cta h2 { font-size: 32px; line-height: 1.2; font-weight: var(--fw-semibold); color: var(--text-primary); margin: 0 0 var(--space-4); }
-.final-cta p { font-size: 16px; color: var(--text-secondary); margin: 0 0 var(--space-8); }
+.final-cta h2 { font-size: var(--text-h1); line-height: 1.2; font-weight: var(--fw-semibold); color: var(--text-primary); margin: 0 0 var(--space-4); }
+.final-cta p { font-size: var(--text-body-lg); color: var(--text-secondary); margin: 0 0 var(--space-8); }
 .final-cta .btn-primary { padding: var(--space-4) var(--space-8); }
-.final-cta__microcopy { display: block; margin-top: var(--space-4); font-size: 12px; color: var(--text-secondary); }
+.final-cta__microcopy { display: block; margin-top: var(--space-4); font-size: var(--text-caption); color: var(--text-secondary); }
 
 /* ===== Landing/Footer ===== */
 .landing-footer { border-top: 1px solid var(--border-subtle); padding: var(--space-12) var(--page-margin) var(--space-8); max-width: 1280px; margin: 0 auto; }
 .landing-footer__top { display: flex; justify-content: space-between; gap: var(--space-12); margin-bottom: var(--space-8); }
 .landing-footer__brand { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
 .landing-footer__brand svg { width: 20px; height: 14px; }
-.landing-footer__brand span { font-size: 14px; font-weight: var(--fw-semibold); color: var(--text-primary); }
-.landing-footer__tagline { font-size: 12px; color: var(--text-secondary); max-width: 32ch; }
+.landing-footer__brand span { font-size: var(--text-body-md); font-weight: var(--fw-semibold); color: var(--text-primary); }
+.landing-footer__tagline { font-size: var(--text-caption); color: var(--text-secondary); max-width: 32ch; }
 .landing-footer__columns { display: flex; gap: var(--space-12); }
-.landing-footer__column h4 { font-size: 12px; font-weight: var(--fw-semibold); color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 var(--space-3); }
+.landing-footer__column h4 { font-size: var(--text-caption); font-weight: var(--fw-semibold); color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 var(--space-3); }
 .landing-footer__column ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.landing-footer__column a { font-size: 12px; color: var(--text-secondary); transition: color 0.15s ease; }
+.landing-footer__column a { font-size: var(--text-caption); color: var(--text-secondary); transition: color 0.15s ease; }
 .landing-footer__column a:hover { color: var(--text-brand); }
-.landing-footer__bottom { padding-top: var(--space-6); border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-secondary); }
+.landing-footer__bottom { padding-top: var(--space-6); border-top: 1px solid var(--border-subtle); font-size: var(--text-caption); color: var(--text-secondary); }
 
 /* ===== Micro-interactions (all scoped to this page's own stylesheet — foundations.css itself
    is never edited, so none of this can affect the Part 1 product). ===== */
@@ -250,11 +288,11 @@ body { overflow-x: hidden; overflow-y: visible; height: auto; min-height: 100vh;
    second, unexplained interactive layer inside an already-interactive tab panel. */
 .showcase-list-toolbar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle); }
 .showcase-list-toolbar .filter-tabs { pointer-events: none; }
-.showcase-list-toolbar__search { flex: 1; font-size: 14px; color: var(--text-secondary); background: var(--neutral-50); border: 1px solid var(--border-subtle); border-radius: var(--radius-input); padding: var(--space-2) var(--space-4); }
+.showcase-list-toolbar__search { flex: 1; font-size: var(--text-body-md); color: var(--text-secondary); background: var(--neutral-50); border: 1px solid var(--border-subtle); border-radius: var(--radius-input); padding: var(--space-2) var(--space-4); }
 
 /* Mini in-panel header for the Resolution tab, matching the real detail-header pattern. */
 .showcase-panel .detail-header { margin-bottom: 0; }
-.showcase-panel .attachments-summary h3 { font-size: 14px; }
+.showcase-panel .attachments-summary h3 { font-size: var(--text-body-lg); }
 
 /* ===== Scroll-reveal (subtle, single-use, respects reduced motion) ===== */
 .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.5s ease, transform 0.5s ease; }
@@ -303,13 +341,13 @@ body { overflow-x: hidden; overflow-y: visible; height: auto; min-height: 100vh;
   .landing-nav__toggle { display: inline-flex; }
 
   .hero { flex-direction: column; padding-top: var(--space-12); padding-bottom: var(--space-12); gap: var(--space-8); }
-  .hero__headline { font-size: 32px; max-width: none; }
+  .hero__headline { font-size: var(--text-h1); max-width: none; }
   .hero__subhead { max-width: none; }
   .hero__actions { flex-direction: column; align-items: stretch; }
   .hero__actions .btn-primary { text-align: center; }
 
   .landing-section { padding-top: var(--space-12); padding-bottom: var(--space-12); }
-  .landing-section__headline { font-size: 24px; max-width: none; }
+  .landing-section__headline { font-size: var(--text-h2); max-width: none; }
 
   .pain-table { grid-template-columns: 1fr; }
   .pain-table__col-header--new { border-top: 1px solid var(--border-subtle); }

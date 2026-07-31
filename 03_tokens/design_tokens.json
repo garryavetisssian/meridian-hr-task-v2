@@ -10,7 +10,7 @@
       "02_research/research_ux_audit.md",
       "02_research/product_design_direction.md"
     ],
-    "designSystemBase": "shadcn/ui-compatible structure (Radix primitives + CSS variables) — values here compile directly to Tailwind CSS variables or shadcn theme tokens without reshaping.",
+    "designSystemBase": "shadcn/ui used as a structural and interaction reference (its component set — dropdown, select, dialog, tabs — matches what these screens need), not a literal build dependency. The implementation is hand-written CSS with its own naming; no Tailwind, Radix, or shadcn token names are present, and every value here would need remapping to actually compile against shadcn's theme layer.",
     "tokenSourceKey": "'brand-file' = read directly off 04_assets/brand/branding_color.png. 'agent-brief' = specified explicitly in brief.pdf or 01_agents/03_token_architect.md. 'derived' = computed by this agent (hover/active/tint shades, accessible text pairings) because the brand file only supplies base swatches, not full interactive-state ramps. 'product-direction' = introduced or revised specifically to satisfy a requirement in 02_research/product_design_direction.md.",
     "revisionNotes": [
       "v1.1 revises the status color system after reading product_design_direction.md, which was not available when v1.0 was built. Four changes, each tied to a specific requirement in that document:",
@@ -86,7 +86,8 @@
         "secondary": { "value": "{color.primitive.neutral.textMuted}", "type": "color", "description": "Timestamps, helper text, system-event rows, metadata." },
         "disabled":  { "value": "{color.primitive.neutral.400}", "type": "color" },
         "inverse":   { "value": "{color.primitive.neutral.0}", "type": "color", "description": "Text on brand-filled surfaces (e.g. primary button label)." },
-        "brand":     { "value": "{color.primitive.brand.blue.500}", "type": "color" }
+        "brand":     { "value": "{color.primitive.brand.blue.500}", "type": "color" },
+        "placeholder": { "value": "{color.primitive.neutral.600}", "type": "color", "description": "AA-safe placeholder text (8.28:1 on white). neutral.textMuted's nominal 5.89:1 was correct on paper, but browsers apply a default opacity dim to ::placeholder via the UA stylesheet unless overridden, and the as-shipped result measured 3.74:1 — below AA. Fixed at both ends: this darker value gives real headroom, and every ::placeholder rule also sets opacity:1 so no UA dimming layers on top of it." }
       },
       "interactive": {
         "primaryDefault": { "value": "{color.primitive.brand.blue.500}", "type": "color" },
@@ -297,7 +298,7 @@
       "borderFocus":     { "value": "{color.semantic.border.focus}", "type": "color" },
       "radius":          { "value": "{radius.semantic.input}", "type": "dimension" },
       "text":            { "value": "{color.semantic.text.primary}", "type": "color" },
-      "placeholderText": { "value": "{color.semantic.text.secondary}", "type": "color" },
+      "placeholderText": { "value": "{color.semantic.text.placeholder}", "type": "color", "description": "See color.semantic.text.placeholder — the AA-fix for the 3.74:1 as-shipped measurement." },
       "paddingX":        { "value": "{spacing.primitive.4}", "type": "dimension" },
       "paddingY":        { "value": "{spacing.primitive.3}", "type": "dimension" }
     },

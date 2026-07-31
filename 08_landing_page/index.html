@@ -67,7 +67,7 @@
           <div class="hero-frame is-active" data-frame="1">
             <div class="detail-header">
               <div>
-                <h3>Benefits open enrollment question</h3>
+                <p>Benefits open enrollment question</p>
                 <div class="meta-line">Benefits · Opened 2 days ago</div>
               </div>
               <span class="status-badge waiting"><span class="dot"></span>Waiting for you</span>
@@ -80,7 +80,7 @@
           <div class="hero-frame" data-frame="2">
             <div class="detail-header">
               <div>
-                <h3>Benefits open enrollment question</h3>
+                <p>Benefits open enrollment question</p>
                 <div class="meta-line">Benefits · Opened 2 days ago</div>
               </div>
               <span class="status-badge waiting"><span class="dot"></span>Waiting for you</span>
@@ -97,7 +97,7 @@
           <div class="hero-frame" data-frame="3">
             <div class="detail-header">
               <div>
-                <h3>Benefits open enrollment question</h3>
+                <p>Benefits open enrollment question</p>
                 <div class="meta-line">Benefits · Opened 2 days ago</div>
               </div>
               <span class="status-badge with-hr"><span class="dot"></span>With HR</span>
@@ -210,19 +210,16 @@
             </div>
             <div class="request-list">
               <div class="request-card needs-you selected" id="showcase-card-benefits">
-                <div class="row-top"><span class="title">Benefits open enrollment question</span></div>
-                <div class="meta"><span class="category-tag">Benefits</span>·<span>2 days ago</span></div>
-                <span class="status-badge waiting"><span class="dot"></span>Waiting for you</span>
+                <div class="row-top"><span class="title">Benefits open enrollment question</span><span class="status-badge waiting"><span class="dot"></span>Waiting for you</span></div>
+            <div class="meta"><span class="category-tag">Benefits</span>·<span>2 days ago</span></div>
               </div>
               <div class="request-card" id="showcase-card-pto">
-                <div class="row-top"><span class="title">PTO request — May 3–10</span></div>
-                <div class="meta"><span class="category-tag">Leave</span>·<span>Yesterday</span></div>
-                <span class="status-badge with-hr"><span class="dot"></span>With HR</span>
+                <div class="row-top"><span class="title">PTO request — May 3–10</span><span class="status-badge with-hr"><span class="dot"></span>With HR</span></div>
+            <div class="meta"><span class="category-tag">Leave</span>·<span>Yesterday</span></div>
               </div>
               <div class="request-card" id="showcase-card-bank">
-                <div class="row-top"><span class="title">Updated my bank details</span></div>
-                <div class="meta"><span class="category-tag">Payroll</span>·<span>1 week ago</span></div>
-                <span class="status-badge resolved"><span class="dot"></span>Resolved</span>
+                <div class="row-top"><span class="title">Updated my bank details</span><span class="status-badge resolved"><span class="dot"></span>Resolved</span></div>
+            <div class="meta"><span class="category-tag">Payroll</span>·<span>1 week ago</span></div>
               </div>
             </div>
           </div>
@@ -232,7 +229,7 @@
             <div id="panel-requests" class="showcase-panel is-active" role="tabpanel" aria-labelledby="tab-requests">
               <div class="request-body">
                 <div class="detail-header">
-                  <div><h3 style="margin:0 0 4px; font-size:16px; font-weight:var(--fw-medium); color:var(--text-primary);">Benefits open enrollment question</h3><div class="meta-line">Benefits · Opened 2 days ago</div></div>
+                  <div><h3 style="margin:0 0 4px; font-size:18px; font-weight:var(--fw-medium); color:var(--text-primary);">Benefits open enrollment question</h3><div class="meta-line">Benefits · Opened 2 days ago</div></div>
                   <span class="status-badge waiting"><span class="dot"></span>Waiting for you</span>
                 </div>
                 <div class="progress-tracker" role="img" aria-label="Progress: Submitted, With HR, currently Waiting for you">
@@ -278,7 +275,7 @@
             <div id="panel-resolution" class="showcase-panel" role="tabpanel" aria-labelledby="tab-resolution" hidden>
               <div class="resolution-body">
                 <div class="detail-header">
-                  <div><h3 style="margin:0 0 4px; font-size:16px; font-weight:var(--fw-medium); color:var(--text-primary);">Updated my bank details</h3><div class="meta-line">Payroll · Opened 1 week ago</div></div>
+                  <div><h3 style="margin:0 0 4px; font-size:18px; font-weight:var(--fw-medium); color:var(--text-primary);">Updated my bank details</h3><div class="meta-line">Payroll · Opened 1 week ago</div></div>
                   <span class="status-badge resolved"><span class="dot"></span>Resolved</span>
                 </div>
                 <div class="progress-tracker" role="img" aria-label="Progress: Submitted, With HR, currently Resolved">
@@ -324,11 +321,49 @@
   <section id="final-cta" aria-labelledby="final-cta-heading" class="final-cta reveal">
     <h2 id="final-cta-heading">See it running with a setup that looks like yours.</h2>
     <p>Bring your actual client list to the call if you want — we'll show you what their portals would look like on day one.</p>
-    <a href="#" class="btn-primary">Book a Demo</a>
+    <button type="button" class="btn-primary" data-action="open-demo-modal">Book a Demo</button>
     <span class="final-cta__microcopy">30 minutes. No setup required to take the call.</span>
   </section>
 
 </main>
+
+<!-- Demo request modal — the actual destination for "Book a Demo" (Item #9). Reuses .scrim/.drawer
+     verbatim from foundations.css (the same component the product's Create Request drawer uses),
+     per this page's "no new visual language" constraint. Hidden by default; opened/closed and
+     validated by landing.js. -->
+<div class="scrim" id="demo-modal" hidden>
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
+    <div class="drawer-header">
+      <h2 id="demo-modal-title" class="text-h2" style="margin:0">Book a demo</h2>
+      <button type="button" class="btn-text" aria-label="Close" data-action="close-demo-modal">✕</button>
+    </div>
+    <p class="text-body-md text-secondary" style="margin:0">Tell us a bit about your firm and we'll set up a 30-minute walkthrough using a setup that looks like yours.</p>
+    <form id="demo-form" novalidate>
+      <div>
+        <label class="field-label" for="demo-name">Name</label>
+        <input class="input" id="demo-name" name="name" placeholder="Jordan Lee" required>
+      </div>
+      <div style="margin-top:16px">
+        <label class="field-label" for="demo-email">Work email</label>
+        <input class="input" id="demo-email" name="email" type="email" placeholder="jordan@youragency.com" required>
+      </div>
+      <div style="margin-top:16px">
+        <label class="field-label" for="demo-company">Company</label>
+        <input class="input" id="demo-company" name="company" placeholder="Your HR consultancy">
+      </div>
+      <div class="drawer-footer">
+        <button type="button" class="btn-text" data-action="close-demo-modal">Cancel</button>
+        <button type="submit" class="btn-primary">Request demo</button>
+      </div>
+    </form>
+    <div id="demo-confirmation" hidden>
+      <p class="text-body-lg">Thanks — we'll be in touch within one business day to set up your walkthrough.</p>
+      <div class="drawer-footer">
+        <button type="button" class="btn-primary" data-action="close-demo-modal">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <footer class="landing-footer">
   <div class="landing-footer__top">
