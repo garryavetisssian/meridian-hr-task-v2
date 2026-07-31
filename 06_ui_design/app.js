@@ -273,6 +273,7 @@ function createDrawer() {
       </div>
       <div>
         <label class="field-label" id="req-attachments-label">Attachments <span class="text-secondary" style="font-weight:400">(optional)</span></label>
+        <input type="file" id="create-file-input" multiple hidden aria-hidden="true" tabindex="-1">
         <div class="dropzone" id="create-dropzone" role="group" aria-labelledby="req-attachments-label">Drag files here, or <span class="text-brand" style="font-weight:500">browse</span></div>
         <div class="chip-row" id="pending-attachments" style="display:flex;gap:8px;flex-wrap:wrap">${chips}</div>
       </div>
@@ -421,6 +422,17 @@ function renderProtoNav(activePath) {
   ).join('');
 }
 
+function addPendingFiles(files) {
+  const fileList = Array.from(files || []);
+  if (!fileList.length) return;
+  fileList.forEach(f => pendingAttachments.push({ name: f.name, size: (f.size / 1024).toFixed(0) + ' KB' }));
+  // draftRequest already holds whatever the employee has typed (kept in sync by the delegated
+  // 'input' listener below), so re-rendering the drawer here no longer wipes title/description/
+  // category — only pendingAttachments changes (Item #4).
+  render();
+  navigate('/requests/new');
+}
+
 // ---------- Real drag-and-drop wiring (works with actual OS file drags, not just simulated) ----------
 function wireDragAndDrop() {
   document.querySelectorAll('.composer').forEach(el => {
@@ -428,17 +440,20 @@ function wireDragAndDrop() {
     ['dragleave', 'drop'].forEach(evt => el.addEventListener(evt, e => { e.preventDefault(); el.classList.remove('drag-over'); }));
   });
   const dz = document.getElementById('create-dropzone');
+  const fileInput = document.getElementById('create-file-input');
   if (dz) {
     ['dragover', 'dragenter'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.add('drag-over'); }));
     ['dragleave'].forEach(evt => dz.addEventListener(evt, () => dz.classList.remove('drag-over')));
     dz.addEventListener('drop', e => {
       e.preventDefault(); dz.classList.remove('drag-over');
-      const files = Array.from(e.dataTransfer.files || []);
-      files.forEach(f => pendingAttachments.push({ name: f.name, size: (f.size / 1024).toFixed(0) + ' KB' }));
-      // draftRequest already holds whatever the employee has typed (kept in sync by the delegated
-      // 'input' listener below), so re-rendering the drawer here no longer wipes title/description/
-      // category — only pendingAttachments changes (Item #4).
-      if (files.length) render(), navigate('/requests/new');
+      addPendingFiles(e.dataTransfer.files);
+    });
+    dz.addEventListener('click', () => fileInput?.click());
+  }
+  if (fileInput) {
+    fileInput.addEventListener('change', e => {
+      addPendingFiles(e.target.files);
+      e.target.value = '';
     });
   }
 }
